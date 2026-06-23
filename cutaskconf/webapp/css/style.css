@@ -1,0 +1,173 @@
+.mobileAppPage {
+    background: linear-gradient(180deg, #eef4ff 0%, #f8fbff 100%);
+}
+
+.mobileAppContainer {
+    padding: 1rem;
+    gap: 1rem;
+}
+
+.heroSection {
+    background: linear-gradient(135deg, #5b8def 0%, #7b61ff 100%);
+    border-radius: 1rem;
+    padding: 1.2rem;
+    box-shadow: 0 0.5rem 1.2rem rgba(91, 141, 239, 0.22);
+}
+
+.heroIcon {
+    color: #ffffff;
+}
+
+.heroTitle {
+    color: #ffffff;
+}
+
+.heroSubtitle {
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.cardSection {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1rem;
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.08);
+}
+
+.filterCard {
+    border-left: 0.35rem solid #5b8def;
+}
+
+.resultsCard {
+    border-left: 0.35rem solid #22c55e;
+}
+
+.sectionTitle {
+    color: #1f2937;
+    font-weight: 700;
+}
+
+.sectionIcon {
+    color: #5b8def;
+}
+
+.fieldLabel {
+    font-weight: 600;
+    color: #334155;
+}
+
+.mobileInput .sapMInputBaseContentWrapper {
+    border-radius: 0.75rem;
+}
+
+.tasksBadge {
+    background: #edf4ff;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+}
+
+.resultsTable .sapMListTblHeaderCell {
+    background-color: #f8fafc;
+}
+
+.resultsTable .sapMLIB {
+    background: #ffffff;
+}
+
+.footerBar {
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+}
+
+.searchButton .sapMBtnInner {
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+/* Confirmación */
+.confirmStage {
+    padding-top: 1rem;
+}
+
+.confirmPanel {
+    background: #f4f4f4;
+    border: 3px solid #202020;
+    min-height: 22rem;
+    padding: 2rem 1.5rem;
+    border-radius: 0.25rem;
+}
+
+.confirmTopBar {
+    margin-bottom: 1rem;
+}
+
+.confirmCounterBox {
+    background: #d9eef7;
+    border: 1px solid #738b96;
+    padding: 0 0.25rem;
+    border-radius: 0.1rem;
+}
+
+.counterMiniButton {
+    min-width: 1.8rem !important;
+    height: 1.6rem;
+}
+
+.confirmCounterText {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-left: 0.35rem;
+    margin-right: 0.35rem;
+}
+
+.confirmFormRow {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+}
+
+.confirmLabelCol {
+    width: 7rem;
+    padding-top: 0.2rem;
+}
+
+.confirmFieldCol {
+    width: 14rem;
+}
+
+.confirmLabel {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    text-transform: lowercase;
+}
+
+.confirmReadInput {
+    margin-bottom: 0.35rem;
+}
+
+.confirmReadInput .sapMInputBaseContentWrapper,
+.confirmEditableInput .sapMInputBaseContentWrapper {
+    border: 2px solid #202020;
+    border-radius: 0;
+    background: #ffffff;
+}
+
+.shortInput {
+    width: 60%;
+}
+
+.confirmDestinationTitleRow {
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.confirmSectionText {
+    font-weight: 700;
+}
+
+.confirmDestinationInput {
+    width: 14rem;
+    margin-bottom: 0.6rem;
+}
+
+.confirmEditableInput {
+    width: 14rem;
+}

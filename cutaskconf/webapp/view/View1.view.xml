@@ -1,0 +1,635 @@
+<mvc:View
+    controllerName="com.ivanagro.cutaskconf.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form">
+
+    <Page
+        id="mainPage"
+        showHeader="false"
+        class="mobileAppPage"
+        busy="{app>/busy}">
+
+        <dependents>
+            <SelectDialog
+                id="warehouseDialog"
+                title="Seleccionar almacén"
+                items="{vh>/warehouses}"
+                search=".onSearchWarehouse"
+                confirm=".onConfirmWarehouse"
+                cancel=".onCancelWarehouse">
+                <StandardListItem
+                    title="{vh>EWMWarehouse}"
+                    description="{vh>EWMWarehouse}" />
+            </SelectDialog>
+
+            <Dialog
+                id="continueDialog"
+                title="Resumen de selección"
+                contentWidth="34rem"
+                stretchOnPhone="true">
+
+                <content>
+                    <VBox class="sapUiContentPadding">
+                        <MessageStrip
+                            text="{= 'Se enviarán ' + ${app>/selectedCount} + ' tarea(s) al servicio Continuar.' }"
+                            type="Information"
+                            showIcon="true"
+                            class="sapUiSmallMarginBottom" />
+
+                        <List
+                            items="{app>/selectedTasks}"
+                            inset="false"
+                            noDataText="No hay tareas seleccionadas">
+                            <StandardListItem
+                                title="{= 'Tarea ' + ${app>task} }"
+                                description="{= 'Producto: ' + (${app>productDisplay} || ${app>product}) + ' | Ubicación: ' + ${app>location} }"
+                                info="{= String(${app>quantity}) + ' ' + ${app>unit} }" />
+                        </List>
+                    </VBox>
+                </content>
+
+                <beginButton>
+                    <Button
+                        text="Cancelar"
+                        press=".onCloseContinueDialog" />
+                </beginButton>
+
+                <endButton>
+                    <Button
+                        text="Continuar"
+                        type="Emphasized"
+                        press=".onConfirmContinueDialog" />
+                </endButton>
+            </Dialog>
+
+            <Dialog
+                id="confirmBusyDialog"
+                title="Confirmando tarea"
+                contentWidth="22rem"
+                stretchOnPhone="true">
+                <content>
+                    <VBox class="sapUiContentPadding" alignItems="Center">
+                        <BusyIndicator size="2rem" />
+                        <Text
+                            text="Enviando confirmación al servicio..."
+                            class="sapUiSmallMarginTop" />
+                    </VBox>
+                </content>
+            </Dialog>
+        </dependents>
+
+        <content>
+            <VBox class="mobileAppContainer">
+
+                <IconTabBar
+                    id="flowTabBar"
+                    selectedKey="{app>/currentScreen}"
+                    select=".onStepChange"
+                    expandable="false"
+                    class="sapUiNoContentPadding">
+                    <items>
+                        <IconTabFilter
+                            key="main"
+                            text="Consulta"
+                            icon="sap-icon://search" />
+                        <IconTabFilter
+                            key="confirm"
+                            text="Confirmación"
+                            icon="sap-icon://accept"
+                            enabled="{= ${app>/confirmItems}.length > 0 }" />
+                    </items>
+                </IconTabBar>
+
+                <!-- ======================================================= -->
+                <!-- Pantalla principal                                      -->
+                <!-- ======================================================= -->
+                <VBox visible="{= ${app>/currentScreen} === 'main' }">
+
+                    <VBox class="heroSection">
+                        <HBox alignItems="Center" justifyContent="Start">
+                            <core:Icon src="sap-icon://shipping-status" size="1.8rem" class="heroIcon" />
+                            <VBox class="sapUiSmallMarginBegin">
+                                <Title text="Confirmación de tareas" level="H2" class="heroTitle" />
+                                <Text text="Consulta rápida por almacén, material, lote y ubicación" class="heroSubtitle" />
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <VBox class="cardSection filterCard">
+                        <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                            <core:Icon src="sap-icon://filter" size="1rem" class="sectionIcon" />
+                            <Title text="Filtros de búsqueda" level="H4" class="sectionTitle sapUiTinyMarginBegin" />
+                        </HBox>
+
+                        <Label text="Almacén" required="{filters>/createBinToBin}" class="fieldLabel" />
+                        <Input
+                            value="{filters>/storageLocation}"
+                            placeholder="Ingrese almacén"
+                            width="100%"
+                            showValueHelp="true"
+                            valueHelpRequest=".onOpenWarehouseHelp"
+                            class="mobileInput" />
+
+                        <Label text="Lote" class="fieldLabel sapUiSmallMarginTop" />
+                        <Input
+                            value="{filters>/batch}"
+                            placeholder="Ingrese lote"
+                            width="100%"
+                            class="mobileInput" />
+
+                        <Label text="Código EAN / código escaneado" required="{filters>/createBinToBin}" class="fieldLabel sapUiSmallMarginTop" />
+                        <Input
+                            id="productInput"
+                            value="{filters>/productInputCode}"
+                            placeholder="Escanee o ingrese código EAN / código material"
+                            liveChange=".onProductLiveChange"
+                            change=".onValidateProduct"
+                            valueState="{app>/productState}"
+                            valueStateText="{app>/productStateText}"
+                            width="100%"
+                            class="mobileInput" />
+
+                        <Label text="Material" required="{filters>/createBinToBin}" class="fieldLabel sapUiSmallMarginTop" />
+                        <Input
+                            value="{filters>/productDisplay}"
+                            placeholder="Se llena automáticamente como código material - nombre material"
+                            editable="false"
+                            width="100%"
+                            class="mobileInput" />
+
+                        <Label text="Ubicación" required="{filters>/createBinToBin}" class="fieldLabel sapUiSmallMarginTop" />
+                        <Input
+                            value="{filters>/location}"
+                            placeholder="Escanee o ingrese ubicación"
+                            width="100%"
+                            class="mobileInput" />
+
+                        <CheckBox
+                            text="Crear tarea BIN to BIN"
+                            selected="{filters>/createBinToBin}"
+                            select=".onCreateBinToBinSelect"
+                            class="sapUiSmallMarginTop" />
+
+                        <VBox visible="{filters>/createBinToBin}" class="sapUiSmallMarginTop">
+                            <Label text="Cantidad" required="{filters>/createBinToBin}" class="fieldLabel" />
+                            <Input
+                                value="{filters>/binToBinQuantity}"
+                                type="Number"
+                                placeholder="Ingrese cantidad"
+                                liveChange=".onBinToBinQuantityLiveChange"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Ubicación destino" required="{filters>/createBinToBin}" class="fieldLabel sapUiSmallMarginTop" />
+                            <Input
+                                value="{filters>/destinationLocation}"
+                                placeholder="Escanee o ingrese ubicación destino"
+                                width="100%"
+                                class="mobileInput" />
+                        </VBox>
+
+                        <MessageStrip
+                            text="{app>/productMessage}"
+                            type="{app>/productMessageType}"
+                            visible="{app>/showProductMessage}"
+                            showIcon="true"
+                            class="sapUiSmallMarginTop" />
+                    </VBox>
+
+                    <!-- =================================================== -->
+                    <!-- Tabla tareas normales                               -->
+                    <!-- =================================================== -->
+                    <VBox
+                        class="cardSection resultsCard sapUiSmallMarginTop"
+                        visible="{= !${filters>/createBinToBin} }">
+                        <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom">
+                            <Title text="Tareas encontradas" level="H4" class="sectionTitle" />
+                            <ObjectStatus
+                                text="{= ${app>/tasksCount} + ' tarea(s)' }"
+                                state="Information"
+                                class="tasksBadge" />
+                        </HBox>
+
+                        <OverflowToolbar class="sapUiTinyMarginBottom">
+                            <Button
+                                text="Seleccionar todo"
+                                icon="sap-icon://multiselect-all"
+                                type="Transparent"
+                                press=".onSelectAllTasks"
+                                visible="{= ${app>/tasksCount} > 0 }" />
+
+                            <Button
+                                text="Quitar selección"
+                                icon="sap-icon://decline"
+                                type="Transparent"
+                                press=".onClearSelection"
+                                visible="{= ${app>/selectedCount} > 0 }" />
+
+                            <ToolbarSpacer />
+
+                            <ObjectStatus
+                                text="{= ${app>/selectedCount} + ' seleccionada(s)' }"
+                                state="Success"
+                                class="tasksBadge" />
+                        </OverflowToolbar>
+
+                        <Table
+                            id="taskTable"
+                            items="{app>/tasks}"
+                            mode="MultiSelect"
+                            selectionChange=".onTaskSelect"
+                            busy="{app>/busy}"
+                            noDataText="No se encontraron tareas"
+                            inset="false"
+                            autoPopinMode="true"
+                            sticky="ColumnHeaders,HeaderToolbar"
+                            class="resultsTable">
+
+                            <columns>
+                                <Column width="7rem" importance="High">
+                                    <Text text="Almacén" />
+                                </Column>
+                                <Column width="7rem" importance="High">
+                                    <Text text="Tarea" />
+                                </Column>
+                                <Column width="8rem" importance="Medium">
+                                    <Text text="WO" />
+                                </Column>
+                                <Column width="10rem" importance="Medium">
+                                    <Text text="Documento" />
+                                </Column>
+                                <Column width="8rem" importance="Medium">
+                                    <Text text="Tipo" />
+                                </Column>
+                                <Column width="15rem" importance="High">
+                                    <Text text="Material" />
+                                </Column>
+                                <Column width="8rem" importance="Low">
+                                    <Text text="Lote" />
+                                </Column>
+                                <Column width="7rem" hAlign="End" importance="High">
+                                    <Text text="Cantidad" />
+                                </Column>
+                                <Column width="6rem" importance="Low">
+                                    <Text text="Unidad" />
+                                </Column>
+                                <Column width="10rem" importance="High">
+                                    <Text text="Ubicación" />
+                                </Column>
+                            </columns>
+
+                            <items>
+                                <ColumnListItem vAlign="Middle">
+                                    <cells>
+                                        <Text text="{app>warehouse}" />
+                                        <ObjectIdentifier title="{app>task}" />
+                                        <Text text="{app>warehouseOrder}" />
+                                        <Text text="{= ${app>document} ? ${app>document} : 'Sin documento' }" />
+                                        <Text text="{app>warehouseProcessType}" />
+                                        <ObjectIdentifier
+                                            title="{= 'Código EAN: ' + (${app>eanCode} ? ${app>eanCode} : 'No informado') }"
+                                            text="{= 'Material: ' + (${app>productDisplay} ? ${app>productDisplay} : ${app>product}) }" />
+                                        <Text text="{= ${app>batch} ? ${app>batch} : 'Sin lote' }" />
+                                        <ObjectNumber number="{app>quantity}" />
+                                        <Text text="{app>unit}" />
+                                        <Text text="{app>location}" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </VBox>
+
+                    <!-- =================================================== -->
+                    <!-- Tabla Stock BIN to BIN                              -->
+                    <!-- =================================================== -->
+                    <VBox
+                        class="cardSection resultsCard sapUiSmallMarginTop"
+                        visible="{filters>/createBinToBin}">
+                        <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom">
+                            <Title text="Stock" level="H4" class="sectionTitle" />
+                            <ObjectStatus
+                                text="{= ${app>/stockCount} + ' registro(s) | Disponible: ' + ${app>/totalStockAvailable} + ' ' + ${app>/stockUnit} }"
+                                state="Information"
+                                class="tasksBadge" />
+                        </HBox>
+
+                        <MessageStrip
+                            text="La tabla de stock es informativa. No requiere selección."
+                            type="Information"
+                            showIcon="true"
+                            class="sapUiTinyMarginBottom" />
+
+                        <Table
+                            id="stockTable"
+                            items="{app>/stockList}"
+                            mode="None"
+                            busy="{app>/busy}"
+                            noDataText="No se ha consultado stock o no hay existencias"
+                            inset="false"
+                            autoPopinMode="true"
+                            sticky="ColumnHeaders,HeaderToolbar"
+                            class="resultsTable">
+
+                            <columns>
+                                <Column width="7rem" importance="High">
+                                    <Text text="Almacén" />
+                                </Column>
+                                <Column width="12rem" importance="High">
+                                    <Text text="Ubicación" />
+                                </Column>
+                                <Column width="12rem" importance="High">
+                                    <Text text="Material" />
+                                </Column>
+                                <Column width="8rem" importance="Medium">
+                                    <Text text="Lote" />
+                                </Column>
+                                <Column width="8rem" hAlign="End" importance="High">
+                                    <Text text="Cantidad" />
+                                </Column>
+                                <Column width="6rem" importance="Medium">
+                                    <Text text="Unidad" />
+                                </Column>
+                                <Column width="10rem" importance="Low">
+                                    <Text text="Fecha vencimiento" />
+                                </Column>
+                                <Column width="10rem" importance="Low">
+                                    <Text text="Fecha recepción" />
+                                </Column>
+                            </columns>
+
+                            <items>
+                                <ColumnListItem vAlign="Middle">
+                                    <cells>
+                                        <Text text="{app>warehouse}" />
+                                        <Text text="{= ${app>displayLocation} ? ${app>displayLocation} : ${app>Location} }" />
+                                        <ObjectIdentifier title="{app>product}" />
+                                        <Text text="{= ${app>batch} ? ${app>batch} : 'Sin lote' }" />
+                                        <ObjectNumber number="{app>quantity}" />
+                                        <Text text="{app>unit}" />
+                                        <Text text="{app>expirationDate}" />
+                                        <Text text="{app>receiptDateTime}" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </VBox>
+                </VBox>
+
+                <!-- ======================================================= -->
+                <!-- Pantalla de confirmación                               -->
+                <!-- ======================================================= -->
+                <VBox
+                    visible="{= ${app>/currentScreen} === 'confirm' }"
+                    class="sapUiSmallMarginTop">
+
+                    <VBox class="cardSection filterCard">
+
+                        <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                            <core:Icon src="sap-icon://task" size="1rem" class="sectionIcon" />
+                            <Title text="Confirmación de tarea" level="H4" class="sectionTitle sapUiTinyMarginBegin" />
+                        </HBox>
+
+                        <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiSmallMarginBottom">
+                            <Text text="Revise y confirme la tarea actual" />
+                            <ObjectStatus
+                                text="{= (${app>/confirmIndex} + 1) + ' / ' + ${app>/confirmTotal} }"
+                                state="Information"
+                                class="tasksBadge" />
+                        </HBox>
+
+                        <form:SimpleForm
+                            editable="true"
+                            layout="ResponsiveGridLayout"
+                            labelSpanXL="3"
+                            labelSpanL="3"
+                            labelSpanM="4"
+                            labelSpanS="12"
+                            adjustLabelSpan="false"
+                            emptySpanXL="1"
+                            emptySpanL="1"
+                            emptySpanM="0"
+                            emptySpanS="0"
+                            columnsXL="2"
+                            columnsL="2"
+                            columnsM="1"
+                            singleContainerFullSize="false">
+
+                            <Label text="Almacén" />
+                            <Input
+                                value="{app>/confirmCurrent/warehouse}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Tarea" />
+                            <Input
+                                value="{app>/confirmCurrent/task}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="WO" />
+                            <Input
+                                value="{app>/confirmCurrent/warehouseOrder}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Documento referencia" />
+                            <Input
+                                value="{= ${app>/confirmCurrent/referenceDocument} || ${app>/confirmCurrent/document} || 'Sin documento' }"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Material a enviar" />
+                            <Input
+                                value="{= ${app>/confirmCurrent/productToSend} || ${app>/confirmCurrent/product} }"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Descripción producto" />
+                            <Input
+                                value="{= ${app>/confirmCurrent/productName} || 'Sin descripción' }"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Confirmar código EAN" required="true" />
+                            <Input
+                                value="{app>/confirmCurrent/confirmEanCode}"
+                                placeholder="Escanee o digite el código EAN"
+                                liveChange=".onConfirmEanCodeLiveChange"
+                                editable="{= !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                enabled="{= !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Lote" />
+                            <Input
+                                value="{app>/confirmCurrent/batch}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Cantidad" />
+                            <Input
+                                value="{app>/confirmCurrent/confirmQuantity}"
+                                type="Number"
+                                liveChange=".onConfirmQuantityLiveChange"
+                                editable="{= ${app>/confirmCurrent/quantityEditable} &amp;&amp; !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                enabled="{= !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Unidad" />
+                            <Input
+                                value="{app>/confirmCurrent/unit}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Ubicación origen" />
+                            <Input
+                                value="{app>/confirmCurrent/location}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <Label text="Destino" />
+                            <Input
+                                value="{app>/confirmCurrent/destinationStorage}"
+                                editable="false"
+                                width="100%"
+                                class="mobileInput" />
+
+                            <CheckBox
+                                id="differentDestinationCheckBox"
+                                text="Destino diferente"
+                                selected="{app>/confirmCurrent/differentDestination}"
+                                select=".onDifferentDestinationSelect"
+                                enabled="{= !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                class="sapUiSmallMarginTop" />
+
+                            <Label text="Destino final" />
+                            <Input
+                                value="{app>/confirmCurrent/destinationFinal}"
+                                placeholder="Ingrese destino final"
+                                liveChange=".onDestinationFinalLiveChange"
+                                editable="{= !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                enabled="{= !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                                width="100%"
+                                class="mobileInput" />
+                        </form:SimpleForm>
+
+                        <MessageStrip
+                            text="Proceso S210 detectado. Debe digitar manualmente la cantidad a enviar."
+                            type="Warning"
+                            visible="{= ${app>/confirmCurrent/warehouseProcessType} === 'S210' &amp;&amp; !${app>/confirmCurrent/confirmed} }"
+                            showIcon="true"
+                            class="sapUiSmallMarginTop" />
+
+                        <MessageStrip
+                            text="{= ${app>/confirmCurrent/differentDestination} ? 'Se registrará un destino final diferente al destino sugerido por el servicio.' : 'El destino final debe coincidir con el destino registrado por el servicio.' }"
+                            type="Warning"
+                            visible="{= !${app>/confirmCurrent/confirmed} }"
+                            showIcon="true"
+                            class="sapUiSmallMarginTop" />
+
+                        <MessageStrip
+                            text="Esta tarea ya fue confirmada. Los campos editables están bloqueados."
+                            type="Success"
+                            visible="{app>/confirmCurrent/confirmed}"
+                            showIcon="true"
+                            class="sapUiSmallMarginTop" />
+                    </VBox>
+                </VBox>
+
+            </VBox>
+        </content>
+
+        <footer>
+            <OverflowToolbar class="footerBar">
+
+                <Button
+                    text="Limpiar"
+                    icon="sap-icon://refresh"
+                    type="Transparent"
+                    press=".onClearFilters"
+                    visible="{= ${app>/currentScreen} === 'main' }" />
+
+                <ToolbarSpacer visible="{= ${app>/currentScreen} === 'main' }" />
+
+                <!-- Botones flujo normal -->
+                <Button
+                    text="Continuar"
+                    icon="sap-icon://navigation-right-arrow"
+                    type="Emphasized"
+                    enabled="{= ${app>/currentScreen} === 'main' &amp;&amp; !${filters>/createBinToBin} &amp;&amp; ${app>/selectedCount} > 0 }"
+                    press=".onOpenContinueDialog"
+                    visible="{= ${app>/currentScreen} === 'main' &amp;&amp; !${filters>/createBinToBin} }" />
+
+                <Button
+                    text="Buscar"
+                    icon="sap-icon://search"
+                    type="Emphasized"
+                    press=".onSearchTasks"
+                    class="searchButton"
+                    visible="{= ${app>/currentScreen} === 'main' &amp;&amp; !${filters>/createBinToBin} }" />
+
+                <!-- Botones flujo BIN to BIN -->
+                <Button
+                    text="Consultar"
+                    tooltip="Consultar Stock BIN to BIN"
+                    icon="sap-icon://search"
+                    type="Emphasized"
+                    press=".onConsultarStockBinToBin"
+                    class="searchButton"
+                    visible="{= ${app>/currentScreen} === 'main' &amp;&amp; ${filters>/createBinToBin} }" />
+
+                <Button
+                    text="Confirmar"
+                    tooltip="Validar y crear tarea BIN to BIN"
+                    icon="sap-icon://navigation-right-arrow"
+                    type="Emphasized"
+                    enabled="true"
+                    press=".onOpenCreateBinToBinTaskConfirmation"
+                    visible="{= ${app>/currentScreen} === 'main' &amp;&amp; ${filters>/createBinToBin} }" />
+
+                <!-- Botones pantalla confirmación -->
+                <Button
+                    text="Volver"
+                    press=".onBackFromConfirm"
+                    enabled="{app>/allConfirmed}"
+                    visible="{= ${app>/currentScreen} === 'confirm' &amp;&amp; ${app>/allConfirmed} }" />
+
+                <Button
+                    text="Cancelar"
+                    icon="sap-icon://sys-cancel"
+                    type="Reject"
+                    press=".onCancelConfirmFlow"
+                    enabled="{= ${app>/currentScreen} === 'confirm' &amp;&amp; !${app>/processingConfirm} &amp;&amp; !${app>/allConfirmed} }"
+                    visible="{= ${app>/currentScreen} === 'confirm' &amp;&amp; !${app>/allConfirmed} }" />
+
+                <ToolbarSpacer visible="{= ${app>/currentScreen} === 'confirm' }" />
+
+                <Button
+                    text="Confirmar"
+                    type="Emphasized"
+                    press=".onConfirmCurrentTask"
+                    enabled="{= ${app>/currentScreen} === 'confirm' &amp;&amp; !${app>/allConfirmed} &amp;&amp; !${app>/confirmCurrent/confirmed} &amp;&amp; !${app>/processingConfirm} }"
+                    visible="{= ${app>/currentScreen} === 'confirm' &amp;&amp; !${app>/confirmCurrent/confirmed} }" />
+
+                <Button
+                    text="Finalizar"
+                    type="Emphasized"
+                    press=".onFinalizeFlow"
+                    visible="{= ${app>/currentScreen} === 'confirm' &amp;&amp; ${app>/allConfirmed} }" />
+
+            </OverflowToolbar>
+        </footer>
+    </Page>
+</mvc:View>
